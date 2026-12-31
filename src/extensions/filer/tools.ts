@@ -44,7 +44,7 @@ export function filerTools(server: McpServer, accountManager: AccountManager, cl
     return account;
   };
 
-  server.registerTool('filer_status', {
+  server.registerTool('imap_filer_status', {
     description: `${ABOUT} Shows whether the Autofiler is running for this mailbox (last poll, number of rules, pending catch-up moves) and which folders it watches (IMAP names, e.g. "INBOX/Orders"). Call this first to learn which folders are Autofiler folders.`,
     inputSchema: { ...accountSelector },
   }, async ({ accountId, accountName }) => {
@@ -57,7 +57,7 @@ export function filerTools(server: McpServer, accountManager: AccountManager, cl
     }
   });
 
-  server.registerTool('filer_list_rules', {
+  server.registerTool('imap_filer_list_rules', {
     description: `${ABOUT} Lists the current rules (sender → folder, with creation time). Filter by part of a sender address and/or by folder (IMAP name or display path).`,
     inputSchema: {
       ...accountSelector,
@@ -72,7 +72,7 @@ export function filerTools(server: McpServer, accountManager: AccountManager, cl
     }
   });
 
-  server.registerTool('filer_explain', {
+  server.registerTool('imap_filer_explain', {
     description: `${ABOUT} Explains where mail from one sender ends up and why: the rule (if any) and since when, whether the sender is excluded, and how many of its messages are in INBOX and each watched folder. Use it before changing a rule or when the user asks "why did this land in X?".`,
     inputSchema: {
       ...accountSelector,
@@ -86,12 +86,12 @@ export function filerTools(server: McpServer, accountManager: AccountManager, cl
     }
   });
 
-  server.registerTool('filer_set_rule', {
+  server.registerTool('imap_filer_set_rule', {
     description: `${ABOUT} Sets or changes the rule for a sender without moving a specific message first. The Autofiler then moves ALL of that sender's messages from INBOX (and, when changing a rule, from the old rule folder) into the new folder — completely, never partially. If that moves any messages, the first call only returns a preview (status "preview" with counts); call again with confirm: true to execute.`,
     inputSchema: {
       ...accountSelector,
       sender: z.string().describe('Exact sender address (visible From address).'),
-      folder: z.string().describe('Target folder: an Autofiler folder, IMAP name as listed by filer_status (e.g. "INBOX/Orders").'),
+      folder: z.string().describe('Target folder: an Autofiler folder, IMAP name as listed by imap_filer_status (e.g. "INBOX/Orders").'),
       confirm: z.boolean().optional().describe('Execute after you have seen the preview and the user agrees with the number of messages that will move (default: false = preview only when messages would move).'),
     },
   }, async ({ accountId, accountName, sender, folder, confirm }) => {
@@ -103,7 +103,7 @@ export function filerTools(server: McpServer, accountManager: AccountManager, cl
     }
   });
 
-  server.registerTool('filer_delete_rule', {
+  server.registerTool('imap_filer_delete_rule', {
     description: `${ABOUT} Deletes the rule for a sender. Nothing is moved: the sender's messages stay where they are, and new mail from that sender stays in INBOX.`,
     inputSchema: {
       ...accountSelector,
@@ -117,7 +117,7 @@ export function filerTools(server: McpServer, accountManager: AccountManager, cl
     }
   });
 
-  server.registerTool('filer_file_email', {
+  server.registerTool('imap_filer_file_email', {
     description: `${ABOUT} Files messages into an Autofiler folder (or moves them out of one) the way a person would by hand, but performed by the Autofiler itself. imap_move_email does the same automatically for Autofiler folders; use this tool when you need confirm or learn. With learn (default true) the sender's rule is learned and the sender's other INBOX messages are moved along; if that moves more than the given messages, the first call returns a preview and you repeat it with confirm: true. learn: false moves only the given messages without creating a rule. Moving from an Autofiler folder back to INBOX unlearns the rule (learn: false is refused there, because the rule would refile the message at once). Moving from an Autofiler folder to e.g. Trash keeps the rule. The source must be INBOX or an Autofiler folder.`,
     inputSchema: {
       ...accountSelector,

@@ -103,14 +103,14 @@ describe('imap_move_email through the router', () => {
     expect(move.body).toEqual({ folder: 'INBOX', uids: [5, 6], dest: 'INBOX/Shops', learn: true, confirm: false, client: 'mcp-test' });
   });
 
-  it('turns a bulk preview into an error that points to filer_file_email', async () => {
+  it('turns a bulk preview into an error that points to imap_filer_file_email', async () => {
     setup(c => c.path.endsWith('/move') ? { body: {
       status: 'preview', would_move: 40, requested: 1,
       rules: [{ sender: 'shop@x.de', rule_after: 'Shops', from_inbox: 39, from_old_folder: 0 }],
     } } : undefined);
     const res = await run({ folder: 'INBOX', uid: 5, targetFolder: 'INBOX/Shops' });
     expect(res.success).toBe(false);
-    expect(res.error).toMatch(/would move 40.*39 from INBOX.*filer_file_email.*confirm: true/s);
+    expect(res.error).toMatch(/would move 40.*39 from INBOX.*imap_filer_file_email.*confirm: true/s);
     expect(imap.moveEmail).not.toHaveBeenCalled();
   });
 
@@ -123,7 +123,7 @@ describe('imap_move_email through the router', () => {
   });
 });
 
-describe('filer_* tools', () => {
+describe('imap_filer_* tools', () => {
   const handlers: Record<string, Function> = {};
   const server = { registerTool: vi.fn((name: string, _s: any, h: Function) => { handlers[name] = h; }) };
   const run = async (name: string, args: any) => JSON.parse((await handlers[name]({ accountId: 'acc1', ...args })).content[0].text);
@@ -131,14 +131,14 @@ describe('filer_* tools', () => {
   it('registers the six tools', () => {
     filerTools(server as any, accountManager as any, fakeFiler().client);
     expect(Object.keys(handlers).sort()).toEqual([
-      'filer_delete_rule', 'filer_explain', 'filer_file_email', 'filer_list_rules', 'filer_set_rule', 'filer_status',
+      'imap_filer_delete_rule', 'imap_filer_explain', 'imap_filer_file_email', 'imap_filer_list_rules', 'imap_filer_set_rule', 'imap_filer_status',
     ]);
   });
 
   it('file_email forwards learn/confirm and reports previews as success', async () => {
     const f = fakeFiler(c => c.path.endsWith('/move') ? { body: { status: 'preview', would_move: 3 } } : undefined);
     filerTools(server as any, accountManager as any, f.client);
-    const res = await run('filer_file_email', { folder: 'INBOX', uid: [1, 2], targetFolder: 'INBOX/Shops', confirm: true, learn: false });
+    const res = await run('imap_filer_file_email', { folder: 'INBOX', uid: [1, 2], targetFolder: 'INBOX/Shops', confirm: true, learn: false });
     expect(res).toMatchObject({ success: true, status: 'preview' });
     expect(f.calls.at(-1)!.body).toMatchObject({ uids: [1, 2], learn: false, confirm: true });
   });
@@ -151,11 +151,11 @@ describe('filer_* tools', () => {
       return undefined;
     });
     filerTools(server as any, accountManager as any, f.client);
-    expect((await run('filer_status', {})).folders[0].id).toBe('INBOX/Shops');
-    expect((await run('filer_list_rules', { sender: 'a@' })).count).toBe(1);
-    expect((await run('filer_explain', { sender: 'a@x.de' })).sender).toBe('a@x.de');
-    await run('filer_set_rule', { sender: 'a@x.de', folder: 'INBOX/Shops' });
-    await run('filer_delete_rule', { sender: 'a@x.de' });
+    expect((await run('imap_filer_status', {})).folders[0].id).toBe('INBOX/Shops');
+    expect((await run('imap_filer_list_rules', { sender: 'a@' })).count).toBe(1);
+    expect((await run('imap_filer_explain', { sender: 'a@x.de' })).sender).toBe('a@x.de');
+    await run('imap_filer_set_rule', { sender: 'a@x.de', folder: 'INBOX/Shops' });
+    await run('imap_filer_delete_rule', { sender: 'a@x.de' });
     const paths = f.calls.map(c => `${c.method} ${c.path}`);
     expect(paths).toContain('PUT /accounts/gutshof/rules');
     expect(paths).toContain('DELETE /accounts/gutshof/rules?sender=a%40x.de&client=mcp-test');
@@ -164,8 +164,17 @@ describe('filer_* tools', () => {
 
   it('refuses mailboxes the Autofiler does not manage', async () => {
     filerTools(server as any, accountManager as any, fakeFiler().client);
-    const res = await run('filer_list_rules', { accountId: 'acc2' });
+    const res = await run('imap_filer_list_rules', { accountId: 'acc2' });
     expect(res.success).toBe(false);
     expect(res.message).toMatch(/does not manage/);
+  });
+});
+
+describe('tool allowlist', () => {
+  it('imap_filer_* tools pass IMAP_MCP_ENABLED_TOOLS (which adds the imap_ prefix)', async () => {
+    const { resolveEnabledTools } = await import('../../../src/tools/index.js');
+    const allowed = resolveEnabledTools({ IMAP_MCP_ENABLED_TOOLS: 'imap_filer_status,filer_explain' })!;
+    expect(allowed.has('imap_filer_status')).toBe(true);
+    expect(allowed.has('imap_filer_explain')).toBe(true);
   });
 });

@@ -59,7 +59,7 @@ export async function routeMove(
       reason:
         `The Autofiler only files mail from INBOX or its own folders. Move the message from "${folder}" ` +
         'to INBOX first; if its sender has a rule the Autofiler files it automatically, otherwise ' +
-        `move it from INBOX to "${targetFolder}" (or use filer_file_email).`,
+        `move it from INBOX to "${targetFolder}" (or use imap_filer_file_email).`,
     };
   }
   return { kind: 'filer', account };
@@ -113,7 +113,7 @@ export function routeMovesThroughFiler(
     if (res.status === 'preview') {
       throw new Error(
         `Not moved: filing this into an Autofiler folder teaches it the rule and ${describePreview(res)}. ` +
-        'To do that, call filer_file_email with the same arguments and confirm: true ' +
+        'To do that, call imap_filer_file_email with the same arguments and confirm: true ' +
         '(or learn: false to move only these messages without a rule).',
       );
     }

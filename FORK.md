@@ -32,16 +32,16 @@ The Autofiler treats these moves as its own and does not learn from them a secon
 
 - **`imap_move_email`** keeps its schema. When the source or target is an Autofiler folder, the move is
   handed to the Autofiler with `learn: true`. If that would move more mail than requested, the call fails
-  with a preview and points to `filer_file_email … confirm: true`. A move from another folder (e.g. Trash)
+  with a preview and points to `imap_filer_file_email … confirm: true`. A move from another folder (e.g. Trash)
   into an Autofiler folder is refused: move it to INBOX first.
 - **If the Autofiler is down**, moves that involve an INBOX subfolder are refused, and nothing falls back to
   a direct move. Other moves work as usual.
 - **New tools** (filtered by `IMAP_MCP_ENABLED_TOOLS` like all tools):
-  - `filer_status`: running?, last poll, rules, watched folders
-  - `filer_list_rules`, `filer_explain`: read rules and why mail lands where it does
-  - `filer_set_rule`: preview first, then complete with `confirm: true`
-  - `filer_delete_rule`: moves nothing
-  - `filer_file_email`: move with `learn` / `confirm`, honours `IMAP_MCP_MOVE_ALLOWED_FOLDERS`
+  - `imap_filer_status`: running?, last poll, rules, watched folders
+  - `imap_filer_list_rules`, `imap_filer_explain`: read rules and why mail lands where it does
+  - `imap_filer_set_rule`: preview first, then complete with `confirm: true`
+  - `imap_filer_delete_rule`: moves nothing
+  - `imap_filer_file_email`: move with `learn` / `confirm`, honours `IMAP_MCP_MOVE_ALLOWED_FOLDERS`
 
 | Variable | Meaning |
 |---|---|
