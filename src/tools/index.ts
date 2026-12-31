@@ -8,6 +8,7 @@ import { emailTools } from './email-tools.js';
 import { folderTools } from './folder-tools.js';
 import { spamTools } from './spam-tools.js';
 import { dmarcTools } from './dmarc-tools.js';
+import { registerExtensions } from '../extensions/index.js';
 
 /**
  * Read-only / safe-by-default subset of tools.
@@ -143,6 +144,9 @@ export function registerTools(
   const target = enabled
     ? createFilteredServer(server, enabled, seen, registered)
     : server;
+
+  // Fork-only extensions (src/extensions/): opt-in via env; may wrap imapService (e.g. Autofiler move routing).
+  imapService = registerExtensions(target, imapService, accountManager);
 
   // Register account management tools
   accountTools(target, accountManager, imapService, smtpService);
