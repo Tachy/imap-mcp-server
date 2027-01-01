@@ -14,9 +14,12 @@ import { forwardSubject, replySubject } from '../utils/subject-prefix.js';
 import type { EmailAttachment, EmailMessage, ImapAccount, SentSaveResult } from '../types/index.js';
 import { z } from 'zod';
 import { basename, join } from 'path';
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { detectMimeType } from 'nodemailer/lib/mime-funcs/index.js';
 import { assertPathInsideJail, readJailedAttachment, resolveDownloadRoot, writeJailedFile } from '../utils/path-jail.js';
+
+// Cap for imap_download_attachment with returnContent: 5 MB become about 7 MB of base64.
+const MAX_RETURN_CONTENT_BYTES = 5 * 1024 * 1024;
 
 // Reusable, backward-compatible account selector. accountId stays accepted as
 // before; accountName and the single-account default are additive conveniences.
@@ -492,10 +495,31 @@ export function emailTools(
       filename: z.string().describe('Attachment filename or contentId as listed by imap_get_email. Matched exactly first, then Unicode-normalized (NFC/NFD spellings of umlauts and accents are treated as equal); a contentId may be given with or without its angle brackets'),
       savePath: z.string().optional().describe('Optional path inside IMAP_DOWNLOAD_DIR. Relative paths start at that root; outside paths, symlink leaves and credential-store targets are rejected. Defaults to the shared downloads directory.'),
       extractText: z.boolean().default(true).describe('For PDFs, extract and return text content inline'),
+      returnContent: z.boolean().default(false).describe('Return the original file bytes as base64 (contentBase64, with size and sha256) instead of saving the file on the server. Use when the file itself is needed elsewhere, e.g. to upload it unchanged to cloud storage. The result is large: save it to a file rather than reading it. Max 5 MB. savePath and extractText are ignored.'),
     }
-  }, async ({ accountId: rawAccountId, accountName, folder, uid, filename, savePath, extractText }) => {
+  }, async ({ accountId: rawAccountId, accountName, folder, uid, filename, savePath, extractText, returnContent }) => {
     const accountId = accountManager.resolveAccountId(rawAccountId, accountName);
     const { content, contentType, filename: resolvedFilename } = await imapService.getAttachmentContent(accountId, folder, uid, filename);
+
+    // Hand the untouched bytes to the caller; nothing is written to disk or logged.
+    if (returnContent) {
+      if (content.length > MAX_RETURN_CONTENT_BYTES) {
+        throw new Error(`Attachment is ${content.length} bytes; returnContent allows at most ${MAX_RETURN_CONTENT_BYTES}`);
+      }
+      return {
+        content: [{
+          type: 'text' as const,
+          text: JSON.stringify({
+            saved: false,
+            filename: resolvedFilename,
+            contentType,
+            size: content.length,
+            sha256: createHash('sha256').update(content).digest('hex'),
+            contentBase64: content.toString('base64'),
+          }),
+        }]
+      };
+    }
 
     const isImage = contentType.startsWith('image/');
     const isPdf = contentType === 'application/pdf' || resolvedFilename.toLowerCase().endsWith('.pdf');

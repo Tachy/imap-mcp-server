@@ -6,12 +6,14 @@ extensions. Without their environment variables the server behaves exactly like 
 ## Layout and merging upstream
 
 - Extensions live in `src/extensions/`, tests in `tests/extensions/`.
-- The only change to upstream files is one hook in `src/tools/index.ts`
-  (`imapService = registerExtensions(...)` plus its import).
+- Changes to upstream files:
+  - one hook in `src/tools/index.ts` (`imapService = registerExtensions(...)` plus its import)
+  - `returnContent` in `imap_download_attachment` (`src/tools/email-tools.ts`, documented in `README.md`,
+    tests in `tests/email-tools-return-content.test.ts`): returns the bytes as base64, saves nothing
 - Merging upstream:
   ```bash
   git fetch upstream
-  git merge upstream/main     # conflicts, if any, only around the hook in src/tools/index.ts
+  git merge upstream/main     # conflicts, if any, only around the changes listed above
   npm ci && npm run build && npm test
   ```
 - Upstream files are not reformatted or extended in place. New behaviour goes into an extension.
