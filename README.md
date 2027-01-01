@@ -637,6 +637,9 @@ sending, drafts, replies, and forwards.
       be passed with or without angle brackets)
   - savePath: Optional file path to save the attachment to
   - extractText: For PDFs, extract and return text content inline (default: true)
+  - returnContent: Return the original bytes as base64 (`contentBase64`, with `size`
+      and `sha256`) instead of saving the file on the server (default: false, max 5 MB).
+      `savePath` and `extractText` are ignored.
   ```
 
 - **imap_bulk_delete**: Delete multiple emails at once with chunking and auto-reconnection
